@@ -35,3 +35,20 @@ i already created the const for that and added the event listener to add hidden 
 I also linked the browse groups button to the second html file called home.html
 
 next thing im going to do (later) is find a database to use, not sure how to do that but ill learn how to set one up. google says to use MySQL. I will set that up and connect it soon.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12/2/26:
+
+Set up the backend using Node.js and Express. Created server.js which starts the server on localhost:3000. Used SQLite as the database (better-sqlite3)
+
+Added nodemon Run the server with npm run dev.
+
+Set up the OpenStreetMap Nominatim API in script.js. variables are (userLat, userLon, userArea) and  location is displayed on the home page header.
+
+Rewrote login.html to just be a centered login/signup card  Connected both buttons to the backend using fetch(). Create Account calls /api/signup which saves the user to the database. 
+Sign In calls /api/login which checks the username and password against the database. Both redirect to home.html on success and show an error message if something is wrong.
+
+Moved all HTML files into a pages/ folder 
+
+home.html now has the same layout as the old login.html landing page but without the sign up popup.
