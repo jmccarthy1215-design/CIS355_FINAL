@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <!-- tailwind css and the shared script file -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../script.js" defer></script>
+</head>
+
+<body class="min-h-screen flex flex-col bg-white text-black">
+
+    <!-- site header with nav links -->
+    <header class="bg-indigo-400 shadow-md border-b border-gray-300">
+        <nav class="max-w-5xl mx-auto flex items-center justify-between px-4 py-4">
+            <a href="home.html" class="text-2xl font-bold tracking-tight text-black">Group Up Erie</a>
+            <!-- nav links -->
+            <ul class="flex gap-6 text-sm font-medium text-black">
+                <li><a href="home.html" class="hover:underline">Home</a></li>
+                <li><a href="create.html" class="hover:underline">Create Post</a></li>
+                <li><a href="/pages/login.html" class="hover:underline">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-10">
+
+        <!-- user info card, username and school filled in by script.js from localStorage -->
+        <div class="border border-gray-300 rounded-xl p-6 shadow-sm mb-8">
+            <h1 id="profileUsername" class="text-3xl font-extrabold"></h1>
+            <p id="profileSchool" class="text-gray-600 mt-1"></p>
+        </div>
+
+        <!-- list of the logged in users posts, filled in by script.js -->
+        <h2 class="text-xl font-bold mb-4">Your Posts</h2>
+        <div id="userPostsContainer" class="flex flex-col gap-4 mb-10"></div>
+
+        <!-- list of the logged in users replies, filled in by script.js -->
+        <h2 class="text-xl font-bold mb-4">Your Replies</h2>
+        <div id="userRepliesContainer" class="flex flex-col gap-4"></div>
+
+    </main>
+
+    <!-- footer -->
+    <footer class="bg-gray-100 border-t border-gray-300 text-center text-sm text-gray-700 py-4">
+        &copy; 2026 Group Up Erie
+    </footer>
+
+</body>
+</html>

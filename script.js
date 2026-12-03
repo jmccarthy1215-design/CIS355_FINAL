@@ -1,5 +1,6 @@
 "use strict";
 
+// close the signup popup when the X button is clicked
 const closePopup = document.getElementById("closePopup");
 
 if (closePopup) {
@@ -8,9 +9,11 @@ if (closePopup) {
     });
 }
 
+// grab the signup and login buttons
 const signupBtn = document.getElementById("signupBtn");
 const loginBtn = document.getElementById("loginBtn");
 
+// when create account is clicked, send the form data to the signup route
 if (signupBtn) {
     signupBtn.addEventListener("click", () => {
         const username = document.getElementById("username").value;
@@ -27,12 +30,16 @@ if (signupBtn) {
             if (data.error) {
                 document.getElementById("authMessage").textContent = data.error;
             } else {
+                // save the logged in user to localStorage so other pages can use it
+                localStorage.setItem("userID", data.userID);
+                localStorage.setItem("username", data.username);
                 window.location.href = "/pages/home.html";
             }
         });
     });
 }
 
+// when sign in is clicked, send the credentials to the login route
 if (loginBtn) {
     loginBtn.addEventListener("click", () => {
         const username = document.getElementById("username").value;
@@ -48,16 +55,21 @@ if (loginBtn) {
             if (data.error) {
                 document.getElementById("authMessage").textContent = data.error;
             } else {
+                // save the logged in user to localStorage so other pages can use it
+                localStorage.setItem("userID", data.userID);
+                localStorage.setItem("username", data.username);
                 window.location.href = "/pages/home.html";
             }
         });
     });
 }
 
+// variables to store the users location
 let userLat = null;
 let userLon = null;
 let userArea = null;
 
+// asks the browser for the users location then sends the coordinates to Nominatim to get a readable city and state
 function getLocation() {
     navigator.geolocation.getCurrentPosition((position) => {
         userLat = position.coords.latitude;
@@ -71,6 +83,7 @@ function getLocation() {
                 userArea = `${city}, ${state}`;
                 console.log("User location:", userArea);
 
+                // display the location in the header if the element exists on this page
                 const locationDisplay = document.getElementById("locationDisplay");
                 if (locationDisplay) {
                     locationDisplay.textContent = userArea;
@@ -79,4 +92,33 @@ function getLocation() {
     });
 }
 
+// run getLocation on every page
 getLocation();
+
+// if the posts container exists on this page, load posts from the database
+const postsContainer = document.getElementById("postsContainer");
+
+if (postsContainer) {
+    fetch("/api/posts")
+        .then(res => res.json())
+        .then(posts => {
+            if (posts.length === 0) {
+                postsContainer.innerHTML = "<p class='text-gray-500'>No posts yet.</p>";
+                return;
+            }
+            // create a card for each post and clicking it goes to the info page for that post
+            posts.forEach(post => {
+                const card = document.createElement("div");
+                card.className = "border border-gray-300 rounded-xl p-4 shadow-sm cursor-pointer hover:bg-gray-50";
+                card.innerHTML = `
+                    <p class="font-semibold">${post.username}</p>
+                    <p class="text-gray-500 text-sm">${post.area} - ${post.dateCreated}</p>
+                    <p class="mt-2">${post.postText}</p>
+                `;
+                card.addEventListener("click", () => {
+                    window.location.href = `info.html?postID=${post.postID}`;
+                });
+                postsContainer.appendChild(card);
+            });
+        });
+}
