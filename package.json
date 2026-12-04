@@ -1,8 +1,9 @@
+
 {
   "name": "cis355_final",
   "version": "1.0.0",
   "description": "Final project for cis355",
-  "main": "script.js",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
@@ -21,7 +22,6 @@
   },
   "homepage": "https://github.com/jmccarthy1215-design/CIS355_FINAL#readme",
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
     "express": "^5.3.0"
   },
   "devDependencies": {

@@ -105,8 +105,6 @@ async function getLocation() {
     userArea = `${city}, ${address.state || "Pennsylvania"}`;
     sessionStorage.setItem("userArea", userArea);
 
-    if ($("locationDisplay"))
-        $("locationDisplay").textContent = "Demo location: " + userArea;
 }
 
 // Create a post card
