@@ -112,7 +112,7 @@ function postCard(container, post) {
     const card = add(container, "div", "", "border rounded-xl p-4 shadow-sm");
 
     add(card, "p", post.username, "font-semibold");
-    add(card, "p", `${post.area} - ${post.dateCreated}`, "text-sm text-gray-500");
+    add(card, "p", `${post.area} - ${post.school}`, "text-sm text-gray-500");
     add(card, "p", post.postText, "mt-2");
     add(card, "p", `Votes: ${post.voteCount}`, "text-sm mt-2");
 
@@ -149,18 +149,7 @@ async function setupHome() {
 
     sort.onchange = loadPosts;
 
-    $("locationDisplay").textContent = "Demo location: " + userArea;
-
-    const locationBtn = add($("locationDisplay").parentElement,
-        "button", "Look up demo location", "block mx-auto underline text-sm");
-    action(locationBtn, async () => {
-        await getLocation();
-        await loadPosts();
-    });
-
-    add($("locationDisplay").parentElement, "a",
-        "© OpenStreetMap contributors", "block text-center text-xs")
-        .href = "https://www.openstreetmap.org/copyright";
+    $("locationDisplay").textContent = userArea;
 
     await loadPosts();
 }

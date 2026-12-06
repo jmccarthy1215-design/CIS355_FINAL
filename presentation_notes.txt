@@ -1,0 +1,259 @@
+GROUP UP ERIE - PRESENTATION NOTES
+===================================
+CIS355 Final Project - Jack McCarthy
+
+
+TEACHER: So what is this app, give me the rundown.
+
+So basically its called Group Up Erie and its like a post board for college students
+in the Erie area. You make an account, you can make posts, other people can see them,
+reply to them, and vote them up or down. Its kind of like a local Reddit for college
+students around Erie. The idea is to help students find people with similar interests
+or just see whats going on around them.
+
+
+TEACHER: What languages and tools did you use?
+
+So on the front end I used regular HTML, CSS, and JavaScript. For the CSS I used
+Tailwind which is just a framework that lets you style things right in the HTML
+without writing a separate CSS file.
+
+For the backend I used Node.js and Express.js. Node lets you run JavaScript outside
+of the browser, like on a server. Express is a framework that sits on top of Node
+and makes it easy to handle requests coming in from the pages.
+
+For the database I used SQLite which is a database that just saves everything to
+a single file called database.db. No extra setup needed, it just works.
+
+
+TEACHER: Wait, what does that even mean, a backend?
+
+So when you load a webpage normally, its just a file. Theres no memory, nothing gets
+saved. The backend is basically a separate program running on the server that handles
+saving and loading data. So when you sign up, your username and password go to the
+backend, the backend saves it to the database, and next time you log in it checks
+the database to verify who you are.
+
+Without a backend, as soon as you close the page everything is gone.
+
+
+TEACHER: Show me how you start the server.
+
+In the terminal I just type:
+
+    npm run dev
+
+That runs nodemon which watches for changes and restarts the server automatically.
+The server starts on localhost:3000 which means you can open a browser and go to
+http://localhost:3000 to see the app. The script for that is in package.json:
+
+    "dev": "nodemon server.js"
+
+
+TEACHER: Okay so walk me through what happens when someone signs up.
+
+So on the login page theres a form with a username, password, and school field.
+When you click Create Account, the JavaScript in script.js grabs those values and
+sends them to the server using something called fetch:
+
+    fetch("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, school })
+    })
+
+That sends the data to this route in server.js:
+
+    app.post("/api/signup", (req, res) => {
+        const { username, password, school } = req.body;
+
+        if (db.prepare("SELECT * FROM users WHERE username = ?").get(username))
+            return res.status(400).json({ error: "Username already taken" });
+
+        db.prepare("INSERT INTO users (username, password, school) VALUES (?, ?, ?)").run(username, password, school);
+        const user = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
+        login(req, res, user);
+    });
+
+So it first checks if the username is already in the database. If it is, it sends
+back an error. If not it inserts the new user and logs them in.
+
+
+TEACHER: What is a route exactly?
+
+A route is basically just an address on the server. When the page sends a request
+to /api/signup, Express catches it and runs whatever code is inside that route.
+Its like a function that gets called when a specific URL is hit.
+
+GET routes are for getting data, POST routes are for sending data to be saved,
+PUT is for updating something, DELETE is for removing something.
+
+
+TEACHER: How does the app know youre still logged in when you go from page to page?
+
+So when you log in, the server creates a random token, kind of like a temporary ID,
+and stores it in a cookie on your browser. Every time the browser makes a request
+to the server it automatically sends that cookie along with it.
+
+    const token = crypto.randomBytes(32).toString("hex");
+    sessions.set(token, user.userID);
+
+    res.cookie("session", token, {
+        httpOnly: true,
+        sameSite: "strict"
+    });
+
+The server keeps a list of all active tokens and which user they belong to. When a
+request comes in, it checks the cookie against that list to figure out who you are.
+This is called a session.
+
+If you click Log Out, the server deletes that token so it no longer works.
+
+
+TEACHER: What happens if someone tries to access a page without being logged in?
+
+There is a middleware function called requireLogin that runs before any of the
+protected routes. If theres no valid session cookie it blocks the request and
+sends back a 401 error which means unauthorized.
+
+    function requireLogin(req, res, next) {
+        const id = sessions.get(getToken(req));
+
+        if (!id)
+            return res.status(401).json({ error: "Please log in" });
+
+        req.userID = id;
+        next();
+    }
+
+And in script.js if any request gets a 401 back, it redirects the user to the
+login page automatically.
+
+
+TEACHER: Tell me about the external API you used.
+
+I used the OpenStreetMap Nominatim API. Its a free API that takes GPS coordinates
+and returns a readable location like a city and state name. I do not need an API key
+for it which made it easy to use.
+
+In script.js there is a function called getLocation that calls it:
+
+    async function getLocation() {
+        const res = await fetch(
+            "https://nominatim.openstreetmap.org/reverse?lat=42.1292&lon=-80.0851&format=json"
+        );
+
+        const data = await res.json();
+        const city = data.address.city || data.address.town || data.address.village;
+        userArea = `${city}, ${data.address.state}`;
+    }
+
+So it sends the coordinates to Nominatim and gets back a JSON object with address
+information. I pull out the city and state and store it in a variable called userArea.
+That variable gets attached to posts when you create one so people can see where
+posts are coming from.
+
+
+TEACHER: How does creating a post work?
+
+On the create post page theres a text box. When you click Post, script.js sends
+the text along with the location variables to the server:
+
+    await api("/api/posts", "POST", {
+        postText: $("postText").value,
+        area: userArea,
+        latitude: userLat,
+        longitude: userLon
+    });
+
+The server receives it and saves it to the posts table in the database:
+
+    db.prepare("INSERT INTO posts (userID, postText, area, latitude, longitude, dateCreated) VALUES (?, ?, ?, ?, ?, ?)").run(
+        req.userID, postText.trim(), area, latitude, longitude, new Date().toISOString()
+    );
+
+It also saves the userID so we always know who made the post. The dateCreated is
+set automatically to the current date and time.
+
+
+TEACHER: How does the home page know what posts to show?
+
+When the home page loads, script.js calls the GET /api/posts route. The server
+grabs all posts from the database using a SQL query and sends them back as JSON.
+Then the JavaScript builds a card for each post and puts it on the page.
+
+There is also a sort dropdown that lets you sort by newest, top votes, your school,
+or your area. Those each send a different query to the server like /api/posts?sort=top
+and the server filters or sorts the results before sending them back.
+
+
+TEACHER: What about the voting system?
+
+Each post has an upvote and downvote button. When you click one, it sends a +1 or
+-1 to the server:
+
+    await api(`/api/posts/${id}/vote`, "POST", { voteValue: value });
+
+The server checks if you already voted on that post. If you did it updates your vote,
+if not it adds a new one. Then it adds up all the votes for that post and sends back
+the new total.
+
+    const result = db.prepare("SELECT COALESCE(SUM(voteValue), 0) as total FROM votes WHERE postID = ?").get(id);
+    res.json({ voteCount: result.total });
+
+The page then updates the number on screen without refreshing.
+
+
+TEACHER: Explain the database tables to me.
+
+There are 4 tables:
+
+Users - stores everyone who has an account. Has userID, username, password, school.
+
+Posts - stores every post. Has postID, the userID of who made it, the text, the area,
+coordinates, and date created.
+
+Replies - stores every reply. Has replyID, which postID it belongs to, which userID
+wrote it, the text, and date created.
+
+Votes - stores every vote. Has voteID, which user voted, which post they voted on,
+and whether it was +1 or -1.
+
+They all connect through the IDs. For example when you load a post, you use the
+userID on the post to look up the username from the users table.
+
+
+TEACHER: How does the profile page work?
+
+The profile page calls /api/profile which is a route that uses your session to know
+who you are, then grabs all your posts and replies from the database and sends them
+back together:
+
+    app.get("/api/profile", (req, res) => {
+        const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(req.userID);
+        const userPosts = db.prepare("SELECT * FROM posts WHERE userID = ? ORDER BY dateCreated DESC").all(req.userID);
+        const userReplies = db.prepare("SELECT * FROM replies WHERE userID = ?").all(req.userID);
+
+        res.json({ user, posts: userPosts, replies: userReplies });
+    });
+
+Then script.js puts it all on the page. For each post there is also an Edit and
+Delete button. Edit uses a prompt box to let you change the text, Delete asks you
+to confirm before removing it.
+
+
+TEACHER: Why SQLite and not MySQL?
+
+MySQL requires you to install a whole separate program, set up a user account, start
+a background service, all that. SQLite is just a file that gets created automatically
+when the server starts. For a project like this it works the same way and is way
+easier to set up. The file is called database.db and you can even open it in VS Code
+with an extension to see all the data inside.
+
+
+TEACHER: If you had more time what would you add?
+
+Probably real GPS location instead of the hardcoded coordinates, so posts actually
+show up based on where you physically are. I would also add images to posts and
+maybe a way to search for posts by keyword. And storing passwords as hashed values
+instead of plain text would make it more secure.

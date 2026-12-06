@@ -1,32 +1,65 @@
 
 "use strict";
 
+// import express, sqlite, and crypto for session tokens
 const express = require("express");
 const crypto = require("node:crypto");
+const Database = require("better-sqlite3");
 
 const app = express();
 const PORT = 3000;
 
-// Temporary storage
-const users = [];
-const posts = [];
-const replies = [];
-const votes = [];
+// connect to the database file (creates it if it doesnt exist)
+const db = new Database("database.db");
+
+// sessions stay in memory, thats fine since they reset on restart anyway
 const sessions = new Map();
 
-let nextUserID = 1;
-let nextPostID = 1;
-let nextReplyID = 1;
+// create the 4 tables if they dont already exist
+db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+        userID INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT,
+        password TEXT,
+        school TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS posts (
+        postID INTEGER PRIMARY KEY AUTOINCREMENT,
+        userID INTEGER,
+        postText TEXT,
+        area TEXT,
+        latitude REAL,
+        longitude REAL,
+        dateCreated TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS replies (
+        replyID INTEGER PRIMARY KEY AUTOINCREMENT,
+        postID INTEGER,
+        userID INTEGER,
+        replyText TEXT,
+        dateCreated TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS votes (
+        voteID INTEGER PRIMARY KEY AUTOINCREMENT,
+        userID INTEGER,
+        postID INTEGER,
+        voteValue INTEGER
+    );
+`);
 
 app.use(express.json());
 app.use("/pages", express.static(__dirname + "/pages"));
 app.get("/script.js", (req, res) => res.sendFile(__dirname + "/script.js"));
 
-// Basic login sessions
+// reads the session cookie from the request
 function getToken(req) {
     return (req.headers.cookie || "").match(/(?:^|; )session=([^;]+)/)?.[1];
 }
 
+// returns only the safe fields from a user object (no password)
 function publicUser(user) {
     return {
         userID: user.userID,
@@ -35,6 +68,7 @@ function publicUser(user) {
     };
 }
 
+// creates a session token and sets it as a cookie
 function login(req, res, user) {
     sessions.delete(getToken(req));
 
@@ -49,6 +83,7 @@ function login(req, res, user) {
     res.json(publicUser(user));
 }
 
+// middleware that blocks requests if the user isnt logged in
 function requireLogin(req, res, next) {
     const id = sessions.get(getToken(req));
 
@@ -59,17 +94,15 @@ function requireLogin(req, res, next) {
     next();
 }
 
-// Calculate the total votes on a post
+// gets the total vote score for a post from the database
 function getVoteCount(postID) {
-    return votes
-        .filter(v => v.postID === postID)
-        .reduce((total, v) => total + v.voteValue, 0);
+    const result = db.prepare("SELECT COALESCE(SUM(voteValue), 0) as total FROM votes WHERE postID = ?").get(postID);
+    return result.total;
 }
 
-// Add user information and vote totals to a post
+// adds username, school, and vote count to a post object
 function formatPost(post) {
-    const user = users.find(u => u.userID === post.userID);
-
+    const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(post.userID);
     return {
         ...post,
         username: user.username,
@@ -78,34 +111,26 @@ function formatPost(post) {
     };
 }
 
-// Create an account
+// create an account
 app.post("/api/signup", (req, res) => {
     const { username, password, school } = req.body;
 
     if (!username || !password || !school)
         return res.status(400).json({ error: "Complete all fields" });
 
-    if (users.some(u => u.username === username))
+    if (db.prepare("SELECT * FROM users WHERE username = ?").get(username))
         return res.status(400).json({ error: "Username already taken" });
 
-    const user = {
-        userID: nextUserID++,
-        username,
-        password,
-        school
-    };
-
-    users.push(user);
+    db.prepare("INSERT INTO users (username, password, school) VALUES (?, ?, ?)").run(username, password, school);
+    const user = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
     login(req, res, user);
 });
 
-// Log in
+// log in
 app.post("/api/login", (req, res) => {
     const { username, password } = req.body;
 
-    const user = users.find(u =>
-        u.username === username && u.password === password
-    );
+    const user = db.prepare("SELECT * FROM users WHERE username = ? AND password = ?").get(username, password);
 
     if (!user)
         return res.status(401).json({ error: "Incorrect username or password" });
@@ -113,129 +138,127 @@ app.post("/api/login", (req, res) => {
     login(req, res, user);
 });
 
-// Log out
+// log out
 app.post("/api/logout", (req, res) => {
     sessions.delete(getToken(req));
     res.clearCookie("session");
     res.json({ message: "Logged out" });
 });
 
+// all routes below this require the user to be logged in
 app.use("/api", requireLogin);
 
-// Get current user
+// get the currently logged in user
 app.get("/api/me", (req, res) => {
-    const user = users.find(u => u.userID === req.userID);
+    const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(req.userID);
     res.json(publicUser(user));
 });
 
-// Get and sort posts
+// get posts, with optional sorting and filtering
 app.get("/api/posts", (req, res) => {
-    let results = posts.map(formatPost).reverse();
+    let sql = `
+        SELECT posts.*, users.username, users.school,
+               COALESCE((SELECT SUM(voteValue) FROM votes WHERE votes.postID = posts.postID), 0) as voteCount
+        FROM posts
+        JOIN users ON posts.userID = users.userID
+    `;
 
-    if (req.query.sort === "top")
-        results.sort((a, b) => b.voteCount - a.voteCount);
+    const params = [];
 
     if (req.query.sort === "school") {
-        const user = users.find(u => u.userID === req.userID);
-        results = results.filter(p =>
-            p.school.toLowerCase() === user.school.toLowerCase()
-        );
+        const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(req.userID);
+        sql += " WHERE LOWER(users.school) = LOWER(?)";
+        params.push(user.school);
+    } else if (req.query.area) {
+        sql += " WHERE posts.area = ?";
+        params.push(req.query.area);
     }
 
-    if (req.query.area)
-        results = results.filter(p => p.area === req.query.area);
+    if (req.query.sort === "top") {
+        sql += " ORDER BY voteCount DESC";
+    } else {
+        sql += " ORDER BY posts.dateCreated DESC";
+    }
 
-    res.json(results);
+    res.json(db.prepare(sql).all(...params));
 });
 
-// Create a post
+// create a post
 app.post("/api/posts", (req, res) => {
     const { postText, area, latitude, longitude } = req.body;
 
     if (typeof postText !== "string" || !postText.trim() || !area)
         return res.status(400).json({ error: "Enter a post and location" });
 
-    posts.push({
-        postID: nextPostID++,
-        userID: req.userID,
-        postText: postText.trim(),
-        area,
-        latitude,
-        longitude,
-        dateCreated: new Date().toISOString()
-    });
+    db.prepare("INSERT INTO posts (userID, postText, area, latitude, longitude, dateCreated) VALUES (?, ?, ?, ?, ?, ?)").run(
+        req.userID, postText.trim(), area, latitude, longitude, new Date().toISOString()
+    );
 
     res.json({ message: "Post created" });
 });
 
-// Get an individual post
+// get a single post by its id
 app.get("/api/posts/:id", (req, res) => {
-    const post = posts.find(p => p.postID === Number(req.params.id));
+    const post = db.prepare(`
+        SELECT posts.*, users.username, users.school,
+               COALESCE((SELECT SUM(voteValue) FROM votes WHERE votes.postID = posts.postID), 0) as voteCount
+        FROM posts
+        JOIN users ON posts.userID = users.userID
+        WHERE posts.postID = ?
+    `).get(Number(req.params.id));
 
     if (!post)
         return res.status(404).json({ error: "Post not found" });
 
-    res.json(formatPost(post));
+    res.json(post);
 });
 
-// Edit a post
+// edit a post (only the owner can do this)
 app.put("/api/posts/:id", (req, res) => {
     const { postText } = req.body;
 
     if (typeof postText !== "string" || !postText.trim())
         return res.status(400).json({ error: "Post cannot be empty" });
 
-    const post = posts.find(p =>
-        p.postID === Number(req.params.id) && p.userID === req.userID
-    );
+    const post = db.prepare("SELECT * FROM posts WHERE postID = ? AND userID = ?").get(Number(req.params.id), req.userID);
 
     if (!post)
         return res.status(403).json({ error: "You cannot edit this post" });
 
-    post.postText = postText.trim();
+    db.prepare("UPDATE posts SET postText = ? WHERE postID = ?").run(postText.trim(), Number(req.params.id));
 
     res.json({ message: "Post updated" });
 });
 
-// Delete a post
+// delete a post and its replies and votes
 app.delete("/api/posts/:id", (req, res) => {
     const id = Number(req.params.id);
 
-    const index = posts.findIndex(p =>
-        p.postID === id && p.userID === req.userID
-    );
+    const post = db.prepare("SELECT * FROM posts WHERE postID = ? AND userID = ?").get(id, req.userID);
 
-    if (index === -1)
+    if (!post)
         return res.status(403).json({ error: "You cannot delete this post" });
 
-    posts.splice(index, 1);
-
-    for (let i = replies.length - 1; i >= 0; i--) {
-        if (replies[i].postID === id)
-            replies.splice(i, 1);
-    }
-
-    for (let i = votes.length - 1; i >= 0; i--) {
-        if (votes[i].postID === id)
-            votes.splice(i, 1);
-    }
+    db.prepare("DELETE FROM replies WHERE postID = ?").run(id);
+    db.prepare("DELETE FROM votes WHERE postID = ?").run(id);
+    db.prepare("DELETE FROM posts WHERE postID = ?").run(id);
 
     res.json({ message: "Post deleted" });
 });
 
-// Get replies
+// get all replies for a post
 app.get("/api/posts/:id/replies", (req, res) => {
-    const results = replies
-        .filter(r => r.postID === Number(req.params.id))
-        .map(r => ({
-            ...r,
-            username: users.find(u => u.userID === r.userID).username
-        }));
+    const results = db.prepare(`
+        SELECT replies.*, users.username
+        FROM replies
+        JOIN users ON replies.userID = users.userID
+        WHERE replies.postID = ?
+    `).all(Number(req.params.id));
 
     res.json(results);
 });
 
-// Add a reply
+// add a reply to a post
 app.post("/api/posts/:id/replies", (req, res) => {
     const { replyText } = req.body;
     const id = Number(req.params.id);
@@ -243,21 +266,17 @@ app.post("/api/posts/:id/replies", (req, res) => {
     if (typeof replyText !== "string" || !replyText.trim())
         return res.status(400).json({ error: "Reply cannot be empty" });
 
-    if (!posts.some(p => p.postID === id))
+    if (!db.prepare("SELECT * FROM posts WHERE postID = ?").get(id))
         return res.status(404).json({ error: "Post not found" });
 
-    replies.push({
-        replyID: nextReplyID++,
-        postID: id,
-        userID: req.userID,
-        replyText: replyText.trim(),
-        dateCreated: new Date().toISOString()
-    });
+    db.prepare("INSERT INTO replies (postID, userID, replyText, dateCreated) VALUES (?, ?, ?, ?)").run(
+        id, req.userID, replyText.trim(), new Date().toISOString()
+    );
 
     res.json({ message: "Reply added" });
 });
 
-// Upvote or downvote
+// upvote or downvote a post
 app.post("/api/posts/:id/vote", (req, res) => {
     const { voteValue } = req.body;
     const id = Number(req.params.id);
@@ -265,49 +284,55 @@ app.post("/api/posts/:id/vote", (req, res) => {
     if (![1, -1].includes(voteValue))
         return res.status(400).json({ error: "Invalid vote" });
 
-    if (!posts.some(p => p.postID === id))
+    if (!db.prepare("SELECT * FROM posts WHERE postID = ?").get(id))
         return res.status(404).json({ error: "Post not found" });
 
-    const existing = votes.find(v =>
-        v.userID === req.userID && v.postID === id
-    );
+    const existing = db.prepare("SELECT * FROM votes WHERE userID = ? AND postID = ?").get(req.userID, id);
 
     if (existing) {
-        existing.voteValue = voteValue;
+        db.prepare("UPDATE votes SET voteValue = ? WHERE userID = ? AND postID = ?").run(voteValue, req.userID, id);
     } else {
-        votes.push({
-            userID: req.userID,
-            postID: id,
-            voteValue
-        });
+        db.prepare("INSERT INTO votes (userID, postID, voteValue) VALUES (?, ?, ?)").run(req.userID, id, voteValue);
     }
 
-    res.json({ voteCount: getVoteCount(id) });
+    const result = db.prepare("SELECT COALESCE(SUM(voteValue), 0) as total FROM votes WHERE postID = ?").get(id);
+    res.json({ voteCount: result.total });
 });
 
-// Get user profile
+// get the logged in users profile, posts, and replies
 app.get("/api/profile", (req, res) => {
-    const user = users.find(u => u.userID === req.userID);
+    const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(req.userID);
+
+    const userPosts = db.prepare(`
+        SELECT posts.*, users.username, users.school,
+               COALESCE((SELECT SUM(voteValue) FROM votes WHERE votes.postID = posts.postID), 0) as voteCount
+        FROM posts
+        JOIN users ON posts.userID = users.userID
+        WHERE posts.userID = ?
+        ORDER BY posts.dateCreated DESC
+    `).all(req.userID);
+
+    const userReplies = db.prepare("SELECT * FROM replies WHERE userID = ?").all(req.userID);
 
     res.json({
         user: publicUser(user),
-        posts: posts.filter(p => p.userID === req.userID).map(formatPost),
-        replies: replies.filter(r => r.userID === req.userID)
+        posts: userPosts,
+        replies: userReplies
     });
 });
 
-// Default page
+// redirects the root url to the login page
 app.get("/", (req, res) => {
     res.redirect("/pages/login.html");
 });
 
-// Handle server errors
+// handle server errors
 app.use((err, req, res, next) => {
     console.error(err);
     res.status(500).json({ error: "Server error" });
 });
 
-// Start the server
+// start the server
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });
