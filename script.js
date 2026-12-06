@@ -229,17 +229,7 @@ async function setupProfile() {
     data.posts.forEach(post => {
         const card = postCard(posts, post);
 
-        const edit = add(card, "button", "Edit", "border rounded px-3 py-1 m-2");
-        const remove = add(card, "button", "Delete", "border rounded px-3 py-1 text-red-500");
-
-        action(edit, async () => {
-            const postText = prompt("Edit your post:", post.postText);
-
-            if (postText === null) return;
-
-            await api(`/api/posts/${post.postID}`, "PUT", { postText });
-            await setupProfile();
-        });
+        const remove = add(card, "button", "Delete", "border rounded px-3 py-1 m-2 text-red-500");
 
         action(remove, async () => {
             if (!confirm("Delete this post?")) return;

@@ -213,23 +213,6 @@ app.get("/api/posts/:id", (req, res) => {
     res.json(post);
 });
 
-// edit a post (only the owner can do this)
-app.put("/api/posts/:id", (req, res) => {
-    const { postText } = req.body;
-
-    if (typeof postText !== "string" || !postText.trim())
-        return res.status(400).json({ error: "Post cannot be empty" });
-
-    const post = db.prepare("SELECT * FROM posts WHERE postID = ? AND userID = ?").get(Number(req.params.id), req.userID);
-
-    if (!post)
-        return res.status(403).json({ error: "You cannot edit this post" });
-
-    db.prepare("UPDATE posts SET postText = ? WHERE postID = ?").run(postText.trim(), Number(req.params.id));
-
-    res.json({ message: "Post updated" });
-});
-
 // delete a post and its replies and votes
 app.delete("/api/posts/:id", (req, res) => {
     const id = Number(req.params.id);
