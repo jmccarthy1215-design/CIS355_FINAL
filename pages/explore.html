@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore</title>
+    <!-- tailwind css and the shared script file -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../script.js" defer></script>
+</head>
+
+<body class="min-h-screen flex flex-col bg-white text-black">
+
+    <!-- site header with nav links -->
+    <header class="bg-indigo-400 shadow-md border-b border-gray-300">
+        <nav class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+            <a href="home.html" class="text-2xl font-bold tracking-tight text-black">Group Up Erie</a>
+            <!-- nav links -->
+            <ul class="flex flex-wrap gap-4 sm:gap-6 text-sm font-medium text-black">
+                <li><a href="home.html" class="hover:underline">Home</a></li>
+                <li><a href="explore.html" class="hover:underline">Explore</a></li>
+                <li><a href="create.html" class="hover:underline">Create Post</a></li>
+                <li><a href="profile.html" class="hover:underline">Profile</a></li>
+                <li><a href="/pages/login.html" class="hover:underline">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-10">
+
+        <h1 class="text-3xl font-extrabold mb-2">Explore Erie</h1>
+        <p class="text-gray-700 mb-6">Click a location to look it up with the OpenStreetMap Nominatim API and see how many posts are in that area.</p>
+
+        <!-- location buttons, filled in by script.js -->
+        <div id="locationList" class="flex flex-wrap gap-3"></div>
+
+        <!-- loading, success, or error message -->
+        <p id="exploreMessage" class="mt-3 text-sm text-red-500"></p>
+
+        <!-- details for the clicked location, filled in by script.js -->
+        <div id="locationDetails" class="hidden mt-6 border border-gray-300 rounded-xl p-6 shadow-sm"></div>
+
+    </main>
+
+    <!-- footer -->
+    <footer class="bg-gray-100 border-t border-gray-300 text-center text-sm text-gray-700 py-4">
+    </footer>
+
+</body>
+</html>

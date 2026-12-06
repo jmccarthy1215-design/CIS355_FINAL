@@ -94,23 +94,6 @@ function requireLogin(req, res, next) {
     next();
 }
 
-// gets the total vote score for a post from the database
-function getVoteCount(postID) {
-    const result = db.prepare("SELECT COALESCE(SUM(voteValue), 0) as total FROM votes WHERE postID = ?").get(postID);
-    return result.total;
-}
-
-// adds username, school, and vote count to a post object
-function formatPost(post) {
-    const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(post.userID);
-    return {
-        ...post,
-        username: user.username,
-        school: user.school,
-        voteCount: getVoteCount(post.postID)
-    };
-}
-
 // create an account
 app.post("/api/signup", (req, res) => {
     const { username, password, school } = req.body;
@@ -211,6 +194,23 @@ app.get("/api/posts/:id", (req, res) => {
         return res.status(404).json({ error: "Post not found" });
 
     res.json(post);
+});
+
+// edit a post (only the owner can do this)
+app.put("/api/posts/:id", (req, res) => {
+    const { postText } = req.body;
+
+    if (typeof postText !== "string" || !postText.trim())
+        return res.status(400).json({ error: "Post cannot be empty" });
+
+    const post = db.prepare("SELECT * FROM posts WHERE postID = ? AND userID = ?").get(Number(req.params.id), req.userID);
+
+    if (!post)
+        return res.status(403).json({ error: "You cannot edit this post" });
+
+    db.prepare("UPDATE posts SET postText = ? WHERE postID = ?").run(postText.trim(), Number(req.params.id));
+
+    res.json({ message: "Post updated" });
 });
 
 // delete a post and its replies and votes

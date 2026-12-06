@@ -13,11 +13,13 @@
 
     <!-- site header with nav links -->
     <header class="bg-indigo-400 shadow-md border-b border-gray-300">
-        <nav class="max-w-5xl mx-auto flex items-center justify-between px-4 py-4">
+        <nav class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4">
             <a href="home.html" class="text-2xl font-bold tracking-tight text-black">Group Up Erie</a>
             <!-- nav links -->
-            <ul class="flex gap-6 text-sm font-medium text-black">
+            <ul class="flex flex-wrap gap-4 sm:gap-6 text-sm font-medium text-black">
                 <li><a href="home.html" class="hover:underline">Home</a></li>
+                <li><a href="explore.html" class="hover:underline">Explore</a></li>
+                <li><a href="create.html" class="hover:underline">Create Post</a></li>
                 <li><a href="profile.html" class="hover:underline">Profile</a></li>
                 <li><a href="/pages/login.html" class="hover:underline">Log Out</a></li>
             </ul>
@@ -26,7 +28,7 @@
 
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-10">
 
-        <h1 class="text-3xl font-extrabold mb-6">Create a Post</h1>
+        <h1 id="formTitle" class="text-3xl font-extrabold mb-6">Create a Post</h1>
 
         <!-- post form card -->
         <div class="border border-gray-300 rounded-xl p-6 shadow-sm">
@@ -35,6 +37,8 @@
             <label class="block text-sm font-medium text-gray-700">What is on your mind?</label>
             <textarea
                 id="postText"
+                required
+                maxlength="1000"
                 rows="5"
                 placeholder="Write your post here..."
                 class="mt-1 w-full rounded-lg border border-gray-400 p-2 text-black focus:border-blue-500 focus:outline-none resize-none"

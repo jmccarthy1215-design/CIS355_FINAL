@@ -2,8 +2,8 @@
 
 const $ = id => document.getElementById(id);
 let userArea = sessionStorage.getItem("userArea") || "Erie, Pennsylvania";
-let userLat = 42.1;
-let userLon = -80.1;
+let userLat = Number(sessionStorage.getItem("userLat")) || 42.1;
+let userLon = Number(sessionStorage.getItem("userLon")) || -80.1;
 
 // Send requests to the backend
 async function api(url, method = "GET", body) {
@@ -41,7 +41,7 @@ function action(btn, fn, message) {
         try {
             await fn();
         } catch (error) {
-            if (message) message.textContent = error.message;
+            if (message) showMessage(message, error.message, false);
             else alert(error.message);
         } finally {
             btn.disabled = false;
@@ -49,9 +49,20 @@ function action(btn, fn, message) {
     };
 }
 
+// Show a green success or red error message
+function showMessage(el, text, ok) {
+    el.textContent = text;
+    el.className = `mt-3 text-sm ${ok ? "text-green-600" : "text-red-500"}`;
+}
+
 // Signup and login
 function authenticate(route) {
     return async () => {
+        if (!$("username").value.trim() || !$("password").value)
+            throw new Error("Enter a username and password");
+        if (route === "signup" && !$("school").value.trim())
+            throw new Error("Enter your school to sign up");
+
         await api(`/api/${route}`, "POST", {
             username: $("username").value,
             password: $("password").value,
@@ -90,21 +101,32 @@ function setupLogout() {
     };
 }
 
-// Location using a non-sensitive demo location and Nominatim
-async function getLocation() {
+// Look up a location with the Nominatim API and return its details
+async function getLocation(lat, lon) {
     const res = await fetch(
-        "https://nominatim.openstreetmap.org/reverse?lat=42.1292&lon=-80.0851&format=json"
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`
     );
 
     if (!res.ok) throw new Error("Location service unavailable");
 
     const data = await res.json();
     const address = data.address || {};
-    const city = address.city || address.town || address.village || "Erie";
+    const city = address.city || address.town || address.village || address.hamlet || "Erie";
 
-    userArea = `${city}, ${address.state || "Pennsylvania"}`;
-    sessionStorage.setItem("userArea", userArea);
+    return {
+        area: `${city}, ${address.state || "Pennsylvania"}`,
+        fullName: data.display_name
+    };
+}
 
+// Saves the chosen location so posts and the "My Area" filter use it
+function setArea(area, lat, lon) {
+    userArea = area;
+    userLat = lat;
+    userLon = lon;
+    sessionStorage.setItem("userArea", area);
+    sessionStorage.setItem("userLat", lat);
+    sessionStorage.setItem("userLon", lon);
 }
 
 // Create a post card
@@ -149,22 +171,82 @@ async function setupHome() {
 
     sort.onchange = loadPosts;
 
-    $("locationDisplay").textContent = userArea;
+    $("locationDisplay").textContent = `Your area: ${userArea}`;
 
     await loadPosts();
 }
 
-// Create post page
-function setupCreate() {
-    action($("submitPostBtn"), async () => {
-        await api("/api/posts", "POST", {
-            postText: $("postText").value,
-            area: userArea,
-            latitude: userLat,
-            longitude: userLon
-        });
+// Explore page, click a location to look it up with Nominatim
+function setupExplore() {
+    const places = [
+        ["Downtown Erie", 42.1292, -80.0851],
+        ["Gannon University", 42.1275, -80.0870],
+        ["Penn State Behrend", 42.1198, -79.9817],
+        ["Mercyhurst University", 42.1061, -80.0505],
+        ["Presque Isle State Park", 42.1593, -80.1023],
+        ["Millcreek Mall", 42.0723, -80.0988],
+        ["Edinboro University", 41.8742, -80.1220],
+        ["North East, PA", 42.2156, -79.8342]
+    ];
 
-        window.location.href = "home.html";
+    for (const [name, lat, lon] of places) {
+        const btn = add($("locationList"), "button", name,
+            "border border-black rounded-lg bg-indigo-400 px-4 py-2 hover:bg-indigo-500 hover:font-semibold");
+
+        action(btn, async () => {
+            showMessage($("exploreMessage"), "Looking up location...", true);
+            const place = await getLocation(lat, lon);
+            const posts = await api(`/api/posts?area=${encodeURIComponent(place.area)}`);
+            const details = $("locationDetails");
+
+            details.textContent = "";
+            details.classList.remove("hidden");
+            add(details, "h2", name, "text-2xl font-semibold");
+            add(details, "p", place.fullName, "text-gray-700 mt-1");
+            add(details, "p", `Area: ${place.area}`, "mt-2");
+            add(details, "p", `Posts in this area: ${posts.length}`, "mt-2 font-medium");
+
+            const useBtn = add(details, "button", "Set as my area",
+                "border border-black mt-4 rounded-lg bg-indigo-400 px-6 py-2 hover:bg-indigo-500 hover:font-semibold");
+            action(useBtn, async () => {
+                setArea(place.area, lat, lon);
+                showMessage($("exploreMessage"), `Your area is now ${place.area}`, true);
+            }, $("exploreMessage"));
+
+            $("exploreMessage").textContent = "";
+        }, $("exploreMessage"));
+    }
+}
+
+// Create and edit post page (editing when the url has ?postID=)
+async function setupCreate() {
+    const id = new URLSearchParams(window.location.search).get("postID");
+
+    if (id) {
+        const post = await api(`/api/posts/${encodeURIComponent(id)}`);
+        $("formTitle").textContent = "Edit Post";
+        $("submitPostBtn").textContent = "Save Changes";
+        $("postText").value = post.postText;
+    }
+
+    action($("submitPostBtn"), async () => {
+        if (!$("postText").value.trim())
+            throw new Error("Post cannot be empty");
+
+        if (id) {
+            await api(`/api/posts/${encodeURIComponent(id)}`, "PUT", { postText: $("postText").value });
+            showMessage($("postMessage"), "Post updated! Going back to your profile...", true);
+            setTimeout(() => window.location.href = "profile.html", 1000);
+        } else {
+            await api("/api/posts", "POST", {
+                postText: $("postText").value,
+                area: userArea,
+                latitude: userLat,
+                longitude: userLon
+            });
+            showMessage($("postMessage"), "Post created! Going to the home page...", true);
+            setTimeout(() => window.location.href = "home.html", 1000);
+        }
     }, $("postMessage"));
 }
 
@@ -175,7 +257,7 @@ async function setupDetails() {
     const post = await api(route);
 
     $("postText").textContent = post.postText;
-    $("postMeta").textContent = `${post.username} - ${post.area} - ${post.dateCreated}`;
+    $("postMeta").textContent = `${post.username} - ${post.area} - ${post.school}`;
     $("voteCount").textContent = post.voteCount;
 
     async function loadReplies() {
@@ -201,12 +283,15 @@ async function setupDetails() {
 
     // Reply button
     action($("submitReplyBtn"), async () => {
+        if (!$("replyText").value.trim())
+            throw new Error("Reply cannot be empty");
+
         await api(`${route}/replies`, "POST", {
             replyText: $("replyText").value
         });
 
         $("replyText").value = "";
-        $("replyMessage").textContent = "Reply added";
+        showMessage($("replyMessage"), "Reply added", true);
         await loadReplies();
     }, $("replyMessage"));
 
@@ -229,7 +314,9 @@ async function setupProfile() {
     data.posts.forEach(post => {
         const card = postCard(posts, post);
 
-        const remove = add(card, "button", "Delete", "border rounded px-3 py-1 m-2 text-red-500");
+        const edit = add(card, "a", "Edit", "border rounded px-3 py-1 m-2 inline-block");
+        edit.href = `create.html?postID=${post.postID}`;
+        const remove = add(card, "button", "Delete", "border rounded px-3 py-1 text-red-500");
 
         action(remove, async () => {
             if (!confirm("Delete this post?")) return;
@@ -255,7 +342,8 @@ async function start() {
     setupLogout();
 
     if ($("postsContainer")) await setupHome();
-    if ($("submitPostBtn")) setupCreate();
+    if ($("submitPostBtn")) await setupCreate();
+    if ($("locationList")) setupExplore();
     if ($("postContainer")) await setupDetails();
     if ($("profileUsername")) await setupProfile();
 }
