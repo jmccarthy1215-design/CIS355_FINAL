@@ -21,7 +21,7 @@
   },
   "homepage": "https://github.com/jmccarthy1215-design/CIS355_FINAL#readme",
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
+    "better-sqlite3": "^12.11.1",
     "express": "^5.3.0"
   },
   "devDependencies": {
