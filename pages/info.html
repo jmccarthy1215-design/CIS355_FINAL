@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Post</title>
-    <!-- tailwind css and the shared script file -->
+    <!-- css, js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="../script.js" defer></script>
 </head>
 
 <body class="min-h-screen flex flex-col bg-white text-black">
 
-    <!-- site header with nav links -->
+    <!-- header -->
     <header class="bg-indigo-400 shadow-md border-b border-gray-300">
         <nav class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4">
             <a href="home.html" class="text-2xl font-bold tracking-tight text-black">Group Up Erie</a>
-            <!-- nav links -->
+            <!-- nav -->
             <ul class="flex flex-wrap gap-4 sm:gap-6 text-sm font-medium text-black">
                 <li><a href="home.html" class="hover:underline">Home</a></li>
                 <li><a href="explore.html" class="hover:underline">Explore</a></li>
@@ -28,13 +28,13 @@
 
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-10">
 
-        <!-- post display, filled in by script.js using the postID from the URL -->
+        <!-- post -->
         <div id="postContainer" class="border border-gray-300 rounded-xl p-6 shadow-sm mb-6">
             <p id="postText" class="text-lg"></p>
-            <!-- username, location, and school -->
+            <!-- user info -->
             <p id="postMeta" class="text-sm text-gray-500 mt-2"></p>
 
-            <!-- upvote and downvote buttons with the current vote total in between -->
+            <!-- votes -->
             <div class="flex gap-3 mt-4">
                 <button type="button" id="upvoteBtn" class="border border-black rounded-lg bg-indigo-400 px-4 py-1 hover:bg-indigo-500">Upvote</button>
                 <span id="voteCount" class="self-center text-sm text-gray-600">0</span>
@@ -42,14 +42,14 @@
             </div>
         </div>
 
-        <!-- replies list, filled in by script.js -->
+        <!-- replies -->
         <h2 class="text-xl font-bold mb-4">Replies</h2>
         <div id="repliesContainer" class="flex flex-col gap-4 mb-8"></div>
 
         <!-- reply form -->
         <div class="border border-gray-300 rounded-xl p-6 shadow-sm">
             <label class="block text-sm font-medium text-gray-700">Add a reply</label>
-            <!-- textarea for reply content -->
+            <!-- text box -->
             <textarea
                 id="replyText"
                 required
@@ -59,10 +59,10 @@
                 class="mt-1 w-full rounded-lg border border-gray-400 p-2 text-black focus:border-blue-500 focus:outline-none resize-none"
             ></textarea>
 
-            <!-- error message shown if reply fails -->
+            <!-- error -->
             <p id="replyMessage" class="mt-3 text-sm text-red-500"></p>
 
-            <!-- submit reply button, handled in script.js -->
+            <!-- submit -->
             <button
                 type="button"
                 id="submitReplyBtn"

@@ -1,7 +1,7 @@
 
 "use strict";
 
-// import express, sqlite, and crypto for session tokens
+// imports
 const express = require("express");
 const crypto = require("node:crypto");
 const Database = require("better-sqlite3");
@@ -9,13 +9,13 @@ const Database = require("better-sqlite3");
 const app = express();
 const PORT = 3000;
 
-// connect to the database file (creates it if it doesnt exist)
+// connect db
 const db = new Database("database.db");
 
-// sessions stay in memory, thats fine since they reset on restart anyway
+// sessions in memory
 const sessions = new Map();
 
-// create the 4 tables if they dont already exist
+// make tables
 db.exec(`
     CREATE TABLE IF NOT EXISTS users (
         userID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,12 +54,12 @@ app.use(express.json());
 app.use("/pages", express.static(__dirname + "/pages"));
 app.get("/script.js", (req, res) => res.sendFile(__dirname + "/script.js"));
 
-// reads the session cookie from the request
+// get cookie
 function getToken(req) {
     return (req.headers.cookie || "").match(/(?:^|; )session=([^;]+)/)?.[1];
 }
 
-// returns only the safe fields from a user object (no password)
+// user without password
 function publicUser(user) {
     return {
         userID: user.userID,
@@ -68,7 +68,7 @@ function publicUser(user) {
     };
 }
 
-// creates a session token and sets it as a cookie
+// make session cookie
 function login(req, res, user) {
     sessions.delete(getToken(req));
 
@@ -83,7 +83,7 @@ function login(req, res, user) {
     res.json(publicUser(user));
 }
 
-// middleware that blocks requests if the user isnt logged in
+// must be logged in
 function requireLogin(req, res, next) {
     const id = sessions.get(getToken(req));
 
@@ -94,7 +94,7 @@ function requireLogin(req, res, next) {
     next();
 }
 
-// create an account
+// signup
 app.post("/api/signup", (req, res) => {
     const { username, password, school } = req.body;
 
@@ -109,7 +109,7 @@ app.post("/api/signup", (req, res) => {
     login(req, res, user);
 });
 
-// log in
+// login
 app.post("/api/login", (req, res) => {
     const { username, password } = req.body;
 
@@ -121,23 +121,23 @@ app.post("/api/login", (req, res) => {
     login(req, res, user);
 });
 
-// log out
+// logout
 app.post("/api/logout", (req, res) => {
     sessions.delete(getToken(req));
     res.clearCookie("session");
     res.json({ message: "Logged out" });
 });
 
-// all routes below this require the user to be logged in
+// logged in only below
 app.use("/api", requireLogin);
 
-// get the currently logged in user
+// get me
 app.get("/api/me", (req, res) => {
     const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(req.userID);
     res.json(publicUser(user));
 });
 
-// get posts, with optional sorting and filtering
+// get posts, sort, filter
 app.get("/api/posts", (req, res) => {
     let sql = `
         SELECT posts.*, users.username, users.school,
@@ -166,7 +166,7 @@ app.get("/api/posts", (req, res) => {
     res.json(db.prepare(sql).all(...params));
 });
 
-// create a post
+// new post
 app.post("/api/posts", (req, res) => {
     const { postText, area, latitude, longitude } = req.body;
 
@@ -180,7 +180,7 @@ app.post("/api/posts", (req, res) => {
     res.json({ message: "Post created" });
 });
 
-// get a single post by its id
+// get one post
 app.get("/api/posts/:id", (req, res) => {
     const post = db.prepare(`
         SELECT posts.*, users.username, users.school,
@@ -196,7 +196,7 @@ app.get("/api/posts/:id", (req, res) => {
     res.json(post);
 });
 
-// edit a post (only the owner can do this)
+// edit post, owner only
 app.put("/api/posts/:id", (req, res) => {
     const { postText } = req.body;
 
@@ -213,7 +213,7 @@ app.put("/api/posts/:id", (req, res) => {
     res.json({ message: "Post updated" });
 });
 
-// delete a post and its replies and votes
+// delete post
 app.delete("/api/posts/:id", (req, res) => {
     const id = Number(req.params.id);
 
@@ -229,7 +229,7 @@ app.delete("/api/posts/:id", (req, res) => {
     res.json({ message: "Post deleted" });
 });
 
-// get all replies for a post
+// get replies
 app.get("/api/posts/:id/replies", (req, res) => {
     const results = db.prepare(`
         SELECT replies.*, users.username
@@ -241,7 +241,7 @@ app.get("/api/posts/:id/replies", (req, res) => {
     res.json(results);
 });
 
-// add a reply to a post
+// add reply
 app.post("/api/posts/:id/replies", (req, res) => {
     const { replyText } = req.body;
     const id = Number(req.params.id);
@@ -259,7 +259,7 @@ app.post("/api/posts/:id/replies", (req, res) => {
     res.json({ message: "Reply added" });
 });
 
-// upvote or downvote a post
+// vote
 app.post("/api/posts/:id/vote", (req, res) => {
     const { voteValue } = req.body;
     const id = Number(req.params.id);
@@ -282,7 +282,7 @@ app.post("/api/posts/:id/vote", (req, res) => {
     res.json({ voteCount: result.total });
 });
 
-// get the logged in users profile, posts, and replies
+// profile stuff
 app.get("/api/profile", (req, res) => {
     const user = db.prepare("SELECT * FROM users WHERE userID = ?").get(req.userID);
 
@@ -304,18 +304,18 @@ app.get("/api/profile", (req, res) => {
     });
 });
 
-// redirects the root url to the login page
+// go to login
 app.get("/", (req, res) => {
     res.redirect("/pages/login.html");
 });
 
-// handle server errors
+// errors
 app.use((err, req, res, next) => {
     console.error(err);
     res.status(500).json({ error: "Server error" });
 });
 
-// start the server
+// start
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });

@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home Page</title>
-    <!-- tailwind css and the shared script file -->
+    <!-- css, js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="../script.js" defer></script>
 </head>
 
 <body class="min-h-screen flex flex-col bg-white text-black">
 
-    <!-- site header with nav links and location display -->
+    <!-- header -->
     <header class="bg-indigo-400 shadow-md border-b border-gray-300">
         <nav class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4">
             <a href="home.html" class="text-2xl font-bold tracking-tight text-black">Group Up Erie</a>
-            <!-- nav links -->
+            <!-- nav -->
             <ul class="flex flex-wrap gap-4 sm:gap-6 text-sm font-medium text-black">
                 <li><a href="home.html" class="hover:underline">Home</a></li>
                 <li><a href="explore.html" class="hover:underline">Explore</a></li>
@@ -24,13 +24,13 @@
                 <li><a href="/pages/login.html" class="hover:underline">Log Out</a></li>
             </ul>
         </nav>
-        <!-- filled in by script.js using the Nominatim API -->
+        <!-- location -->
         <p id="locationDisplay" class="text-sm text-center pb-2">Getting your location...</p>
     </header>
 
     <main class="flex-1 max-w-5xl w-full mx-auto px-4">
 
-        <!-- welcome banner -->
+        <!-- banner -->
         <section class="text-center py-16">
             <h1 class="text-4xl font-extrabold mb-4 text-black">
                 Welcome to Group Up Erie
@@ -41,14 +41,14 @@
             </p>
         </section>
 
-        <!-- posts feed, filled in by script.js from the database -->
+        <!-- posts -->
         <section id="posts" class="py-10 border-t-2 border-gray-300">
             <h2 class="text-2xl font-semibold mb-6 text-black">Posts</h2>
 
             <div id="postsContainer" class="flex flex-col gap-4"></div>
         </section>
 
-        <!-- about section -->
+        <!-- about -->
         <section id="about" class="py-10 border-t-2 border-gray-300">
             <h2 class="text-2xl font-semibold mb-3 text-black">About</h2>
 
@@ -59,7 +59,7 @@
             </p>
         </section>
 
-        <!-- contact section -->
+        <!-- contact -->
         <section id="contact" class="py-10 border-t-2 border-gray-300">
             <h2 class="text-2xl font-semibold mb-3 text-black">Contact</h2>
 

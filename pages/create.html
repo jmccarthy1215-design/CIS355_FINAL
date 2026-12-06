@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Post</title>
-    <!-- tailwind css and the shared script file -->
+    <!-- css, js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="../script.js" defer></script>
 </head>
 
 <body class="min-h-screen flex flex-col bg-white text-black">
 
-    <!-- site header with nav links -->
+    <!-- header -->
     <header class="bg-indigo-400 shadow-md border-b border-gray-300">
         <nav class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4">
             <a href="home.html" class="text-2xl font-bold tracking-tight text-black">Group Up Erie</a>
-            <!-- nav links -->
+            <!-- nav -->
             <ul class="flex flex-wrap gap-4 sm:gap-6 text-sm font-medium text-black">
                 <li><a href="home.html" class="hover:underline">Home</a></li>
                 <li><a href="explore.html" class="hover:underline">Explore</a></li>
@@ -30,10 +30,10 @@
 
         <h1 id="formTitle" class="text-3xl font-extrabold mb-6">Create a Post</h1>
 
-        <!-- post form card -->
+        <!-- form -->
         <div class="border border-gray-300 rounded-xl p-6 shadow-sm">
 
-            <!-- textarea for the post content -->
+            <!-- text box -->
             <label class="block text-sm font-medium text-gray-700">What is on your mind?</label>
             <textarea
                 id="postText"
@@ -44,10 +44,10 @@
                 class="mt-1 w-full rounded-lg border border-gray-400 p-2 text-black focus:border-blue-500 focus:outline-none resize-none"
             ></textarea>
 
-            <!-- error or success message shown after submitting -->
+            <!-- msg -->
             <p id="postMessage" class="mt-3 text-sm text-red-500"></p>
 
-            <!-- submit button, handled in script.js -->
+            <!-- submit -->
             <button
                 type="button"
                 id="submitPostBtn"

@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign Up</title>
-    <!-- tailwind css and the shared script file -->
+    <!-- css, js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="../script.js" defer></script>
 </head>
 
-<!-- solid indigo background, card centered on the page -->
+<!-- background -->
 <body class="min-h-screen flex items-center justify-center bg-indigo-400">
 
-    <!-- login/signup card -->
+    <!-- login card -->
     <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl border border-gray-300">
 
         <h2 class="text-xl font-bold text-gray-900">
@@ -21,7 +21,7 @@
 
         <form class="mt-4">
 
-            <!-- username input -->
+            <!-- username -->
             <label class="block text-sm font-medium text-gray-700">
                 Username:
             </label>
@@ -33,7 +33,7 @@
                 class="mt-1 w-full rounded-lg border border-gray-400 p-2 text-black focus:border-blue-500 focus:outline-none"
             >
 
-            <!-- password input -->
+            <!-- password -->
             <label class="mt-4 block text-sm font-medium text-gray-700">
                 Password:
             </label>
@@ -45,7 +45,7 @@
                 class="mt-1 w-full rounded-lg border border-gray-400 p-2 text-black focus:border-blue-500 focus:outline-none"
             >
 
-            <!-- school input, only used when creating an account -->
+            <!-- school -->
             <label class="mt-4 block text-sm font-medium text-gray-700">
                 School:
             </label>
@@ -56,10 +56,10 @@
                 class="mt-1 w-full rounded-lg border border-gray-400 p-2 text-black focus:border-blue-500 focus:outline-none"
             >
 
-            <!-- error message shown if login or signup fails -->
+            <!-- error -->
             <p id="authMessage" class="mt-3 text-sm text-red-500"></p>
 
-            <!-- create account button, handled in script.js -->
+            <!-- signup btn -->
             <button
                 type="button"
                 id="signupBtn"
@@ -67,7 +67,7 @@
                 Create Account
             </button>
 
-            <!-- sign in button, handled in script.js -->
+            <!-- login btn -->
             <button
                 type="button"
                 id="loginBtn"

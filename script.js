@@ -5,7 +5,7 @@ let userArea = sessionStorage.getItem("userArea") || "Erie, Pennsylvania";
 let userLat = Number(sessionStorage.getItem("userLat")) || 42.1;
 let userLon = Number(sessionStorage.getItem("userLon")) || -80.1;
 
-// Send requests to the backend
+// api calls
 async function api(url, method = "GET", body) {
     const res = await fetch(url, {
         method,
@@ -25,7 +25,7 @@ async function api(url, method = "GET", body) {
     return data;
 }
 
-// Create elements safely
+// make elements
 function add(parent, tag, text = "", classes = "") {
     const el = document.createElement(tag);
     el.textContent = text;
@@ -34,7 +34,7 @@ function add(parent, tag, text = "", classes = "") {
     return el;
 }
 
-// Connect buttons to functions
+// hook up buttons
 function action(btn, fn, message) {
     btn.onclick = async () => {
         btn.disabled = true;
@@ -49,13 +49,13 @@ function action(btn, fn, message) {
     };
 }
 
-// Show a green success or red error message
+// show msg
 function showMessage(el, text, ok) {
     el.textContent = text;
     el.className = `mt-3 text-sm ${ok ? "text-green-600" : "text-red-500"}`;
 }
 
-// Signup and login
+// signup, login
 function authenticate(route) {
     return async () => {
         if (!$("username").value.trim() || !$("password").value)
@@ -84,7 +84,7 @@ if ($("loginBtn")) {
     };
 }
 
-// Logout
+// logout
 function setupLogout() {
     let link = [...document.querySelectorAll("nav a")]
         .find(a => a.textContent === "Log Out");
@@ -101,7 +101,7 @@ function setupLogout() {
     };
 }
 
-// Look up a location with the Nominatim API and return its details
+// look up location
 async function getLocation(lat, lon) {
     const res = await fetch(
         `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`
@@ -119,7 +119,7 @@ async function getLocation(lat, lon) {
     };
 }
 
-// Saves the chosen location so posts and the "My Area" filter use it
+// save location
 function setArea(area, lat, lon) {
     userArea = area;
     userLat = lat;
@@ -129,7 +129,7 @@ function setArea(area, lat, lon) {
     sessionStorage.setItem("userLon", lon);
 }
 
-// Create a post card
+// post card
 function postCard(container, post) {
     const card = add(container, "div", "", "border rounded-xl p-4 shadow-sm");
 
@@ -144,7 +144,7 @@ function postCard(container, post) {
     return card;
 }
 
-// Home page
+// home
 async function setupHome() {
     const container = $("postsContainer");
     const sort = document.createElement("select");
@@ -176,7 +176,7 @@ async function setupHome() {
     await loadPosts();
 }
 
-// Explore page, click a location to look it up with Nominatim
+// explore
 function setupExplore() {
     const places = [
         ["Downtown Erie", 42.1292, -80.0851],
@@ -218,7 +218,7 @@ function setupExplore() {
     }
 }
 
-// Create and edit post page (editing when the url has ?postID=)
+// create, edit
 async function setupCreate() {
     const id = new URLSearchParams(window.location.search).get("postID");
 
@@ -250,7 +250,7 @@ async function setupCreate() {
     }, $("postMessage"));
 }
 
-// Individual post page
+// post page
 async function setupDetails() {
     const id = new URLSearchParams(window.location.search).get("postID");
     const route = `/api/posts/${encodeURIComponent(id)}`;
@@ -273,7 +273,7 @@ async function setupDetails() {
         });
     }
 
-    // Voting buttons
+    // votes
     for (const [button, value] of [["upvoteBtn", 1], ["downvoteBtn", -1]]) {
         action($(button), async () => {
             const data = await api(`${route}/vote`, "POST", { voteValue: value });
@@ -281,7 +281,7 @@ async function setupDetails() {
         });
     }
 
-    // Reply button
+    // reply
     action($("submitReplyBtn"), async () => {
         if (!$("replyText").value.trim())
             throw new Error("Reply cannot be empty");
@@ -298,7 +298,7 @@ async function setupDetails() {
     await loadReplies();
 }
 
-// Profile page
+// profile
 async function setupProfile() {
     const data = await api("/api/profile");
 
@@ -334,7 +334,7 @@ async function setupProfile() {
     });
 }
 
-// Run the correct function for each page
+// run page stuff
 async function start() {
     if ($("loginBtn")) return;
 
