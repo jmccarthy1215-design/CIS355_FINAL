@@ -52,7 +52,7 @@ db.exec(`
 
 app.use(express.json());
 app.use("/pages", express.static(__dirname + "/pages"));
-app.get("/script.js", (req, res) => res.sendFile(__dirname + "/script.js"));
+app.use("/scripts", express.static(__dirname + "/scripts"));
 
 // get cookie
 function getToken(req) {
